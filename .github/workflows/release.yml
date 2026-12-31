@@ -1,0 +1,133 @@
+name: Release
+
+# Every push to main builds the app and publishes it as a new numbered GitHub release
+# (tag v<versionName>) with two files: the APK and app.json, which the Ottostore store reads.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  APP_NAME: OttoHSKTones
+  APK_PATH: app/build/outputs/apk/release/app-release.apk
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the version number is the commit count, and notes need older tags
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.TONES_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.TONES_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the TONES_KEYSTORE_BASE64 and TONES_KEYSTORE_PASSWORD secrets (Settings > Secrets and variables > Actions)"; exit 1
+          fi
+          mkdir -p keystore && echo "$KEYSTORE_BASE64" | base64 -d > keystore/ottohsk-tones.jks
+          printf 'storeFile=../keystore/ottohsk-tones.jks\nstorePassword=%s\nkeyAlias=ottohsk-tones\nkeyPassword=%s\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keystore/keystore.properties
+
+      - name: Build the app
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Check the APK is signed with the app's key
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK_PATH" | grep -q "CN=OttoHSK Tones" || { echo "::error::The APK isn't signed with the OttoHSK Tones key"; exit 1; }
+
+      - name: Keep the APK with this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APP_NAME }}-apk
+          path: ${{ env.APK_PATH }}
+
+      - name: Publish a numbered release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          BADGING=$("$AAPT2" dump badging "$APK_PATH")
+          PKG=$(sed -n "s/^package: name='\([^']*\)'.*/\1/p" <<<"$BADGING")
+          CODE=$(sed -n "s/^package: .*versionCode='\([^']*\)'.*/\1/p" <<<"$BADGING")
+          VNAME=$(sed -n "s/^package: .*versionName='\([^']*\)'.*/\1/p" <<<"$BADGING")
+          MINSDK=$(sed -n "s/^minSdkVersion:'\([0-9]*\)'.*/\1/p" <<<"$BADGING")
+          TAG="v$VNAME"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; nothing to publish."; exit 0
+          fi
+          FILE="$APP_NAME-$VNAME.apk"
+          cp "$APK_PATH" "$FILE"
+          SHA=$(sha256sum "$FILE" | cut -d' ' -f1)
+          PREV=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          if [ -n "$PREV" ]; then NOTES=$(git log --no-merges --format='- %s' "$PREV"..HEAD); else NOTES=$(git log --no-merges --format='- %s' -10); fi
+          [ -n "$NOTES" ] || NOTES="- Rebuilt"
+          jq -n --arg packageName "$PKG" --arg name "$APP_NAME" --argjson versionCode "$CODE" \
+                --arg versionName "$VNAME" --arg apk "$FILE" --arg sha256 "$SHA" \
+                --argjson minSdk "${MINSDK:-21}" --arg notes "$NOTES" \
+                '{packageName:$packageName,name:$name,versionCode:$versionCode,versionName:$versionName,apk:$apk,sha256:$sha256,minSdk:$minSdk,notes:$notes}' > app.json
+          cat app.json
+          # A copy with a fixed name, so .../releases/latest/download/OttoHSKTones.apk always gets the newest.
+          cp "$FILE" "$APP_NAME.apk"
+          gh release create "$TAG" "$FILE" "$APP_NAME.apk" app.json --title "$APP_NAME $VNAME" --notes "$NOTES" --latest
+          { echo "published=true"; echo "package=$PKG"; echo "version_name=$VNAME"; echo "version_code=$CODE"; } >> "$GITHUB_OUTPUT"
+          # The old single "latest" pre-release is replaced by numbered releases.
+          gh release delete latest --yes --cleanup-tag 2>/dev/null || true
+
+      - name: Check for push setup
+        id: push
+        env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+        run: |
+          if [ -n "$FCM_SERVICE_ACCOUNT" ]; then echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::No FCM_SERVICE_ACCOUNT secret: phones will find this release at their next 12-hour check."; fi
+
+      # Ottostore on every phone with Google Play services gets this within seconds and checks right away.
+      - name: Tell phones a new version is out
+        if: steps.release.outputs.published == 'true' && steps.push.outputs.enabled == 'true'
+        continue-on-error: true   # a failed notice never fails the release; phones still find it later
+        env:
+          FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
+          PKG: ${{ steps.release.outputs.package }}
+          VNAME: ${{ steps.release.outputs.version_name }}
+          CODE: ${{ steps.release.outputs.version_code }}
+        run: |
+          set -euo pipefail
+          umask 077
+          SA=$(mktemp); KEY=$(mktemp); trap 'rm -f "$SA" "$KEY"' EXIT
+          printf '%s' "$FCM_SERVICE_ACCOUNT" > "$SA"
+          jq -r .private_key "$SA" > "$KEY"
+          EMAIL=$(jq -r .client_email "$SA"); PROJECT=$(jq -r .project_id "$SA")
+          b64url() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+          NOW=$(date +%s)
+          HEADER=$(printf '{"alg":"RS256","typ":"JWT"}' | b64url)
+          CLAIMS=$(jq -cn --arg iss "$EMAIL" --argjson iat "$NOW" --argjson exp "$((NOW + 3600))" \
+            '{iss:$iss,scope:"https://www.googleapis.com/auth/firebase.messaging",aud:"https://oauth2.googleapis.com/token",iat:$iat,exp:$exp}' | b64url)
+          SIG=$(printf '%s.%s' "$HEADER" "$CLAIMS" | openssl dgst -sha256 -sign "$KEY" | b64url)
+          TOKEN=$(curl -sS --fail-with-body -d grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer \
+            -d assertion="$HEADER.$CLAIMS.$SIG" https://oauth2.googleapis.com/token | jq -r .access_token)
+          BODY=$(jq -cn --arg pkg "$PKG" --arg name "$APP_NAME" --arg v "$VNAME" --arg code "$CODE" \
+            '{message:{topic:"updates",data:{packageName:$pkg,name:$name,versionName:$v,versionCode:$code},android:{priority:"high",ttl:"86400s"}}}')
+          curl -sS --fail-with-body -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d "$BODY" "https://fcm.googleapis.com/v1/projects/$PROJECT/messages:send"
+          echo
+          echo "Sent the new-version notice for $APP_NAME $VNAME."

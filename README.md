@@ -36,6 +36,21 @@ gradlew assembleRelease        # signed APK in app/build/outputs/apk/release/
 
 `versionCode` is the git commit count, so each committed build installs over the last.
 
+## Releases and Ottostore
+
+Every push to `main` builds a signed release on GitHub Actions and publishes it
+as release `v<versionName>` with `OttoHSKTones-<versionName>.apk` and
+`app.json`, the format Ottostore reads. Ottostore lists it as "OttoHSK Tones"
+and installs updates over the old version.
+
+The workflow needs two repository secrets (Settings > Secrets and variables > Actions):
+
+- `TONES_KEYSTORE_BASE64`: the contents of `keystore/ottohsk-tones.jks.base64.txt`
+- `TONES_KEYSTORE_PASSWORD`: the `storePassword` in `keystore/keystore.properties`
+
+Optional: `FCM_SERVICE_ACCOUNT` (the same Firebase service account the other apps use), so
+phones hear about a new version within seconds instead of at the 12-hour check.
+
 ## Signing key
 
 `keystore/` holds the release key and its password (git-ignored). **Back that
