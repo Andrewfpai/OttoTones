@@ -1,0 +1,12 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+captures/
+.kotlin/
+# The signing key and its password stay on this PC only. Back the folder up:
+# without this exact key, a new version can't install over the old one.
+keystore/
+release/
