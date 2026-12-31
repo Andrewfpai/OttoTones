@@ -40,7 +40,8 @@ import com.ottohsk.tones.core.weakItemIds
 import com.ottohsk.tones.core.wordById
 import kotlinx.coroutines.launch
 
-private val LISTS = listOf("Tone pairs", "Single tones", "Weak words")
+/** The Tones tab's choices: three practice lists, then the test. */
+val TONE_LISTS = listOf("Tone pairs", "Single tones", "Weak words", "Test")
 
 @Composable
 fun PracticeScreen(deps: Deps, list: Int, setList: (Int) -> Unit, openVoice: () -> Unit) {
@@ -91,17 +92,6 @@ fun PracticeScreen(deps: Deps, list: Int, setList: (Int) -> Unit, openVoice: () 
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LISTS.forEachIndexed { i, name ->
-                FilterChip(
-                    selected = list == i,
-                    onClick = { if (!recording) setList(i) },
-                    label = { Text(name) },
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.Raised, selectedLabelColor = Palette.Accent),
-                )
-            }
-        }
-
         if (cal == null) {
             Card(title = "First, set your voice range") {
                 Muted("Scoring needs to know where your high and low are. It takes a minute, once.")

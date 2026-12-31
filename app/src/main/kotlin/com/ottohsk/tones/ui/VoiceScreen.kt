@@ -186,7 +186,7 @@ fun VoiceScreen(deps: Deps, onCalibrated: () -> Unit) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
             title = { Text("Clear all progress?") },
-            text = { Text("Deletes every practice try and test result on this phone. Your voice range stays. This can't be undone.") },
+            text = { Text("Deletes every practice try, test result and sound-pair try on this phone. Your voice range stays. This can't be undone.") },
             confirmButton = { TextButton(onClick = { store.clearProgress(); confirmReset = false }) { Text("Clear", color = Palette.Wrong) } },
             dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } },
         )

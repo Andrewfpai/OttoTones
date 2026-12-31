@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ottohsk.tones.audio.Speaker
-import com.ottohsk.tones.core.ALL_WORDS
+import com.ottohsk.tones.core.HEARING_WORDS
 import com.ottohsk.tones.core.Attempt
 import com.ottohsk.tones.core.Mode
 import com.ottohsk.tones.core.SyllableRecord
@@ -40,7 +43,12 @@ import com.ottohsk.tones.core.markSyllable
 fun HearingScreen(deps: Deps, openVoice: () -> Unit) {
     val speaker by deps.speaker.state.collectAsState()
     val seed = rememberSaveable { System.currentTimeMillis() }
-    val order = remember(seed) { ALL_WORDS.shuffled(java.util.Random(seed)) }
+    var length by rememberSaveable { mutableStateOf(0) }
+    val order = remember(seed, length) {
+        HEARING_WORDS.filter { w ->
+            when (length) { 1 -> w.syllables.size == 1; 2 -> w.syllables.size == 2; 3 -> w.syllables.size >= 3; else -> true }
+        }.shuffled(java.util.Random(seed))
+    }
     var round by rememberSaveable { mutableStateOf(0) }
     var right by rememberSaveable { mutableStateOf(0) }
     var done by rememberSaveable { mutableStateOf(0) }
@@ -63,6 +71,17 @@ fun HearingScreen(deps: Deps, openVoice: () -> Unit) {
             Text("", Modifier.weight(1f))
             if (done > 0) Muted("$right / $done right this session", size = 13)
         }
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Mix", "1 syllable", "2 syllables", "3–4 syllables").forEachIndexed { i, name ->
+                FilterChip(
+                    selected = length == i,
+                    onClick = { if (length != i) { length = i; round++ } },
+                    label = { Text(name) },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.Raised, selectedLabelColor = Palette.Accent),
+                )
+            }
+        }
+        Muted("${order.size} words in this set", size = 12)
         if (speaker != Speaker.State.READY && speaker != Speaker.State.LOADING) {
             Card(title = "No Mandarin voice") {
                 Muted("The hearing check needs the phone to speak Mandarin. Install a voice first; it's free and works offline.")

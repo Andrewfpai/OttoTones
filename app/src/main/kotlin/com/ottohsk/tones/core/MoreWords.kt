@@ -1,0 +1,98 @@
+package com.ottohsk.tones.core
+
+/**
+ * More words for the hearing check: everyday words from HSK 1–5, from one
+ * syllable up to four-character phrases. Ids follow the same "tone:" + hanzi
+ * rule as [ALL_WORDS], so results stay valid if a word moves between lists.
+ */
+private fun w(hanzi: String, pinyin: String, gloss: String) = toneWord("tone:$hanzi", hanzi, pinyin, gloss)!!
+
+val MORE_WORDS: List<ToneWord> = listOf(
+    // One syllable
+    w("天", "tiān", "sky; day"), w("山", "shān", "mountain"), w("花", "huā", "flower"), w("车", "chē", "car"),
+    w("吃", "chī", "to eat"), w("喝", "hē", "to drink"), w("说", "shuō", "to speak"), w("听", "tīng", "to listen"),
+    w("开", "kāi", "to open"), w("高", "gāo", "tall"), w("多", "duō", "many"), w("来", "lái", "to come"),
+    w("人", "rén", "person"), w("茶", "chá", "tea"), w("钱", "qián", "money"), w("学", "xué", "to learn"),
+    w("难", "nán", "difficult"), w("门", "mén", "door"), w("红", "hóng", "red"), w("糖", "táng", "sugar"),
+    w("鱼", "yú", "fish"), w("水", "shuǐ", "water"), w("好", "hǎo", "good"), w("买", "mǎi", "to buy"),
+    w("走", "zǒu", "to walk"), w("写", "xiě", "to write"), w("想", "xiǎng", "to think"), w("少", "shǎo", "few"),
+    w("冷", "lěng", "cold"), w("米", "mǐ", "rice"), w("鸟", "niǎo", "bird"), w("去", "qù", "to go"),
+    w("看", "kàn", "to look"), w("卖", "mài", "to sell"), w("大", "dà", "big"), w("字", "zì", "character"),
+    w("饭", "fàn", "meal"), w("热", "rè", "hot"), w("菜", "cài", "dish"), w("快", "kuài", "fast"),
+    w("睡", "shuì", "to sleep"),
+
+    // Two syllables
+    w("今天", "jīn tiān", "today"), w("咖啡", "kā fēi", "coffee"), w("医生", "yī shēng", "doctor"),
+    w("公司", "gōng sī", "company"), w("星期", "xīng qī", "week"), w("参加", "cān jiā", "to take part"),
+    w("秋天", "qiū tiān", "autumn"), w("新鲜", "xīn xiān", "fresh"), w("欢迎", "huān yíng", "welcome"),
+    w("今年", "jīn nián", "this year"), w("公园", "gōng yuán", "park"), w("生活", "shēng huó", "life"),
+    w("安全", "ān quán", "safe"), w("加油", "jiā yóu", "keep going"), w("坚持", "jiān chí", "to persist"),
+    w("操场", "cāo chǎng", "sports ground"), w("黑板", "hēi bǎn", "blackboard"), w("铅笔", "qiān bǐ", "pencil"),
+    w("身体", "shēn tǐ", "body"), w("开始", "kāi shǐ", "to begin"), w("方法", "fāng fǎ", "method"),
+    w("发展", "fā zhǎn", "to develop"), w("工作", "gōng zuò", "work"), w("商店", "shāng diàn", "shop"),
+    w("车站", "chē zhàn", "station"), w("发现", "fā xiàn", "to discover"), w("生日", "shēng rì", "birthday"),
+    w("希望", "xī wàng", "to hope"), w("经济", "jīng jì", "economy"), w("机会", "jī huì", "chance"),
+    w("压力", "yā lì", "pressure"), w("失望", "shī wàng", "disappointed"), w("经验", "jīng yàn", "experience"),
+    w("尊重", "zūn zhòng", "to respect"), w("根据", "gēn jù", "according to"), w("骄傲", "jiāo ào", "proud"),
+    w("东西", "dōng xi", "thing"), w("先生", "xiān sheng", "Mr."), w("衣服", "yī fu", "clothes"),
+    w("妈妈", "mā ma", "mum"), w("关系", "guān xi", "relationship"), w("窗户", "chuāng hu", "window"),
+    w("消息", "xiāo xi", "news"), w("舒服", "shū fu", "comfortable"), w("清楚", "qīng chu", "clear"),
+    w("昨天", "zuó tiān", "yesterday"), w("房间", "fáng jiān", "room"), w("时间", "shí jiān", "time"),
+    w("南方", "nán fāng", "the south"), w("毛巾", "máo jīn", "towel"), w("成功", "chéng gōng", "success"),
+    w("提高", "tí gāo", "to raise"), w("研究", "yán jiū", "research"), w("熟悉", "shú xī", "familiar"),
+    w("银行", "yín háng", "bank"), w("同学", "tóng xué", "classmate"), w("回答", "huí dá", "to answer"),
+    w("人民", "rén mín", "the people"), w("留学", "liú xué", "to study abroad"), w("着急", "zháo jí", "anxious"),
+    w("词典", "cí diǎn", "dictionary"), w("啤酒", "pí jiǔ", "beer"), w("牛奶", "niú nǎi", "milk"),
+    w("游泳", "yóu yǒng", "to swim"), w("没有", "méi yǒu", "to not have"), w("而且", "ér qiě", "moreover"),
+    w("结果", "jié guǒ", "result"), w("颜色", "yán sè", "colour"), w("文化", "wén huà", "culture"),
+    w("节目", "jié mù", "programme"), w("原谅", "yuán liàng", "to forgive"), w("环境", "huán jìng", "environment"),
+    w("习惯", "xí guàn", "habit"), w("联系", "lián xì", "to contact"), w("情况", "qíng kuàng", "situation"),
+    w("一定", "yī dìng", "certainly"), w("不错", "bù cuò", "not bad"), w("名字", "míng zi", "name"),
+    w("便宜", "pián yi", "cheap"), w("孩子", "hái zi", "child"), w("舌头", "shé tou", "tongue"),
+    w("葡萄", "pú tao", "grape"), w("学生", "xué sheng", "student"), w("北京", "běi jīng", "Beijing"),
+    w("小心", "xiǎo xīn", "careful"), w("每天", "měi tiān", "every day"), w("首都", "shǒu dū", "capital"),
+    w("打开", "dǎ kāi", "to open"), w("普通", "pǔ tōng", "ordinary"), w("旅游", "lǚ yóu", "to travel"),
+    w("以前", "yǐ qián", "before"), w("检查", "jiǎn chá", "to check"), w("美国", "měi guó", "the USA"),
+    w("解决", "jiě jué", "to solve"), w("选择", "xuǎn zé", "to choose"), w("感觉", "gǎn jué", "feeling"),
+    w("水果", "shuǐ guǒ", "fruit"), w("洗澡", "xǐ zǎo", "to bathe"), w("可以", "kě yǐ", "can"),
+    w("手表", "shǒu biǎo", "watch"), w("雨伞", "yǔ sǎn", "umbrella"), w("理想", "lǐ xiǎng", "ideal"),
+    w("允许", "yǔn xǔ", "to allow"), w("比赛", "bǐ sài", "match"), w("好看", "hǎo kàn", "good-looking"),
+    w("请问", "qǐng wèn", "excuse me"), w("感谢", "gǎn xiè", "to thank"), w("礼物", "lǐ wù", "gift"),
+    w("准备", "zhǔn bèi", "to prepare"), w("讨论", "tǎo lùn", "to discuss"), w("鼓励", "gǔ lì", "to encourage"),
+    w("保护", "bǎo hù", "to protect"), w("姐姐", "jiě jie", "older sister"), w("耳朵", "ěr duo", "ear"),
+    w("椅子", "yǐ zi", "chair"), w("我们", "wǒ men", "we"), w("早上", "zǎo shang", "morning"),
+    w("后天", "hòu tiān", "day after tomorrow"), w("唱歌", "chàng gē", "to sing"), w("面包", "miàn bāo", "bread"),
+    w("大家", "dà jiā", "everyone"), w("健康", "jiàn kāng", "healthy"), w("去年", "qù nián", "last year"),
+    w("练习", "liàn xí", "to practise"), w("地图", "dì tú", "map"), w("复杂", "fù zá", "complicated"),
+    w("幸福", "xìng fú", "happiness"), w("跳舞", "tiào wǔ", "to dance"), w("历史", "lì shǐ", "history"),
+    w("汉语", "hàn yǔ", "Chinese"), w("报纸", "bào zhǐ", "newspaper"), w("现在", "xiàn zài", "now"),
+    w("电视", "diàn shì", "TV"), w("爱好", "ài hào", "hobby"), w("睡觉", "shuì jiào", "to sleep"),
+    w("快乐", "kuài lè", "happy"), w("重要", "zhòng yào", "important"), w("质量", "zhì liàng", "quality"),
+    w("浪费", "làng fèi", "to waste"), w("爸爸", "bà ba", "dad"), w("意思", "yì si", "meaning"),
+    w("漂亮", "piào liang", "pretty"), w("豆腐", "dòu fu", "tofu"), w("地方", "dì fang", "place"),
+    w("认识", "rèn shi", "to know"), w("困难", "kùn nan", "difficulty"), w("厉害", "lì hai", "awesome"),
+
+    // Three syllables
+    w("出租车", "chū zū chē", "taxi"), w("图书馆", "tú shū guǎn", "library"), w("电影院", "diàn yǐng yuàn", "cinema"),
+    w("洗手间", "xǐ shǒu jiān", "toilet"), w("火车站", "huǒ chē zhàn", "train station"), w("飞机场", "fēi jī chǎng", "airport"),
+    w("办公室", "bàn gōng shì", "office"), w("巧克力", "qiǎo kè lì", "chocolate"), w("西红柿", "xī hóng shì", "tomato"),
+    w("自行车", "zì xíng chē", "bicycle"), w("动物园", "dòng wù yuán", "zoo"), w("运动员", "yùn dòng yuán", "athlete"),
+    w("照相机", "zhào xiàng jī", "camera"), w("博物馆", "bó wù guǎn", "museum"), w("星期天", "xīng qī tiān", "Sunday"),
+    w("普通话", "pǔ tōng huà", "Mandarin"), w("好朋友", "hǎo péng you", "good friend"), w("不客气", "bù kè qi", "you're welcome"),
+    w("对不起", "duì bu qǐ", "sorry"), w("没关系", "méi guān xi", "it doesn't matter"), w("为什么", "wèi shén me", "why"),
+    w("小笼包", "xiǎo lóng bāo", "soup dumpling"), w("留学生", "liú xué shēng", "overseas student"),
+
+    // Four characters
+    w("马马虎虎", "mǎ mǎ hū hū", "so-so"), w("一路平安", "yī lù píng ān", "have a safe trip"),
+    w("一心一意", "yī xīn yī yì", "wholeheartedly"), w("生日快乐", "shēng rì kuài lè", "happy birthday"),
+    w("新年快乐", "xīn nián kuài lè", "happy new year"), w("不好意思", "bù hǎo yì si", "sorry; embarrassed"),
+    w("自言自语", "zì yán zì yǔ", "to talk to oneself"), w("半途而废", "bàn tú ér fèi", "to give up halfway"),
+    w("画蛇添足", "huà shé tiān zú", "to overdo it"), w("守株待兔", "shǒu zhū dài tù", "to wait for luck"),
+    w("对牛弹琴", "duì niú tán qín", "to talk to a wall"), w("一举两得", "yī jǔ liǎng dé", "two birds, one stone"),
+    w("入乡随俗", "rù xiāng suí sú", "when in Rome"), w("马到成功", "mǎ dào chéng gōng", "instant success"),
+    w("千方百计", "qiān fāng bǎi jì", "by every means"), w("一帆风顺", "yī fān fēng shùn", "smooth sailing"),
+    w("心想事成", "xīn xiǎng shì chéng", "may your wishes come true"), w("万事如意", "wàn shì rú yì", "all the best"),
+    w("胡说八道", "hú shuō bā dào", "nonsense"), w("人山人海", "rén shān rén hǎi", "huge crowds"),
+    w("七上八下", "qī shàng bā xià", "on edge"), w("一模一样", "yī mú yī yàng", "exactly alike"),
+    w("四面八方", "sì miàn bā fāng", "all directions"), w("五颜六色", "wǔ yán liù sè", "colourful"),
+)

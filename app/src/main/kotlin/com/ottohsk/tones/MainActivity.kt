@@ -4,7 +4,17 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -28,10 +38,16 @@ import com.ottohsk.tones.ui.HearingScreen
 import com.ottohsk.tones.ui.Palette
 import com.ottohsk.tones.ui.PracticeScreen
 import com.ottohsk.tones.ui.ProgressScreen
+import com.ottohsk.tones.ui.SoundsScreen
+import com.ottohsk.tones.ui.TONE_LISTS
+import com.ottohsk.tones.ui.TalkScreen
+import com.ottohsk.tones.ui.TalkSession
 import com.ottohsk.tones.ui.TestScreen
 import com.ottohsk.tones.ui.TestSession
 import com.ottohsk.tones.ui.TonesTheme
 import com.ottohsk.tones.ui.VoiceScreen
+
+private const val VOICE = 5
 
 class MainActivity : ComponentActivity() {
     private val recorder by lazy { Recorder(lifecycleScope) }
@@ -40,19 +56,24 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val app = application as TonesApp
-        val deps = Deps(app.store, app.speaker, recorder, fakeInput = if (BuildConfig.DEBUG) ::debugRecording else null)
+        val deps = Deps(app.store, app.speaker, recorder, app.offline, fakeInput = if (BuildConfig.DEBUG) ::debugRecording else null)
         setContent {
             TonesTheme {
-                var tab by rememberSaveable { mutableStateOf(if (app.store.calibration() == null) 4 else 0) }
-                var practiceList by rememberSaveable { mutableStateOf(0) }
+                // Tabs 0–4 are in the bar; 5 is Voice & settings, opened from Progress or when the voice isn't set up.
+                var tab by rememberSaveable { mutableStateOf(if (app.store.calibration() == null) VOICE else 0) }
+                var back by rememberSaveable { mutableStateOf(0) }
+                var toneList by rememberSaveable { mutableStateOf(0) }
                 val testSession = remember { TestSession() }
+                val talkSession = remember { TalkSession() }
+                val openVoice = { back = if (tab == VOICE) back else tab; tab = VOICE }
                 val tabs = listOf(
-                    "Practice" to Glyphs.Practice,
+                    "Tones" to Glyphs.Practice,
+                    "Sounds" to Glyphs.Sounds,
                     "Hearing" to Glyphs.Hearing,
-                    "Test" to Glyphs.Test,
+                    "Talk" to Glyphs.Talk,
                     "Progress" to Glyphs.Progress,
-                    "Voice" to Glyphs.Voice,
                 )
+                BackHandler(enabled = tab == VOICE) { tab = back }
                 Scaffold(
                     containerColor = Palette.Ink,
                     bottomBar = {
@@ -77,11 +98,33 @@ class MainActivity : ComponentActivity() {
                 ) { pad ->
                     Box(Modifier.fillMaxSize().padding(pad)) {
                         when (tab) {
-                            0 -> PracticeScreen(deps, practiceList, { practiceList = it }, openVoice = { tab = 4 })
-                            1 -> HearingScreen(deps, openVoice = { tab = 4 })
-                            2 -> TestScreen(deps, testSession, openVoice = { tab = 4 })
-                            3 -> ProgressScreen(deps, openWeak = { practiceList = 2; tab = 0 })
-                            else -> VoiceScreen(deps, onCalibrated = { tab = 0 })
+                            0 -> Column(Modifier.fillMaxSize()) {
+                                Row(
+                                    Modifier.horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    TONE_LISTS.forEachIndexed { i, name ->
+                                        FilterChip(
+                                            selected = toneList == i,
+                                            onClick = { if (!recorder.recording.value) toneList = i },
+                                            label = { Text(name) },
+                                            colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Palette.Raised, selectedLabelColor = Palette.Accent),
+                                        )
+                                    }
+                                }
+                                Box(Modifier.weight(1f)) {
+                                    if (toneList == 3) TestScreen(deps, testSession, openVoice = openVoice)
+                                    else PracticeScreen(deps, toneList, { toneList = it }, openVoice = openVoice)
+                                }
+                            }
+                            1 -> SoundsScreen(deps)
+                            2 -> HearingScreen(deps, openVoice = openVoice)
+                            3 -> TalkScreen(deps, talkSession)
+                            4 -> ProgressScreen(deps, openWeak = { toneList = 2; tab = 0 }, openVoice = openVoice)
+                            else -> Column(Modifier.fillMaxSize()) {
+                                TextButton(onClick = { tab = back }, modifier = Modifier.padding(start = 4.dp, top = 4.dp)) { Text("‹ Back") }
+                                Box(Modifier.weight(1f)) { VoiceScreen(deps, onCalibrated = { tab = 0 }) }
+                            }
                         }
                     }
                 }

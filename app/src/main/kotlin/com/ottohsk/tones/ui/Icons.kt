@@ -61,4 +61,17 @@ object Glyphs {
         moveTo(6f, 16f); arcTo(3f, 3f, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = 12f, y1 = 16f)
         arcTo(3f, 3f, 0f, isMoreThanHalf = true, isPositiveArc = true, x1 = 6f, y1 = 16f)
     }
+
+    /** Two arrows swapping: sound pairs like s and sh. */
+    val Sounds = icon("sounds") {
+        moveTo(4f, 8f); lineTo(20f, 8f); moveTo(16f, 4f); lineTo(20f, 8f); lineTo(16f, 12f)
+        moveTo(20f, 16f); lineTo(4f, 16f); moveTo(8f, 12f); lineTo(4f, 16f); lineTo(8f, 20f)
+    }
+
+    /** A speech bubble. */
+    val Talk = icon("talk") {
+        moveTo(5f, 4.5f); lineTo(19f, 4.5f); quadTo(21f, 4.5f, 21f, 6.5f); lineTo(21f, 14f); quadTo(21f, 16f, 19f, 16f)
+        lineTo(11f, 16f); lineTo(7f, 19.5f); lineTo(7f, 16f); lineTo(5f, 16f); quadTo(3f, 16f, 3f, 14f)
+        lineTo(3f, 6.5f); quadTo(3f, 4.5f, 5f, 4.5f); close()
+    }
 }

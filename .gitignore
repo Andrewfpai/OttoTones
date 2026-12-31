@@ -10,3 +10,5 @@ captures/
 # without this exact key, a new version can't install over the old one.
 keystore/
 release/
+# The offline speech model, downloaded by the build (see app/build.gradle.kts).
+models/

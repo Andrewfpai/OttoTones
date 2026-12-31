@@ -39,7 +39,10 @@ val SINGLE_WORDS: List<ToneWord> = listOf(
 )
 
 val ALL_WORDS: List<ToneWord> = PAIR_WORDS + SINGLE_WORDS
-private val BY_ID = ALL_WORDS.associateBy { it.id }
+
+/** Every word the hearing check can play: the practice words plus [MORE_WORDS]. */
+val HEARING_WORDS: List<ToneWord> = (ALL_WORDS + MORE_WORDS).distinctBy { it.id }
+private val BY_ID = HEARING_WORDS.associateBy { it.id }
 fun wordById(id: String): ToneWord? = BY_ID[id]
 
 /** The test: every tone pair once, the 20 model words, in an order fixed by `seed`. */

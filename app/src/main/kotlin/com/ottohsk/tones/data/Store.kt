@@ -4,6 +4,9 @@ import android.content.Context
 import com.ottohsk.tones.core.Attempt
 import com.ottohsk.tones.core.Calibration
 import com.ottohsk.tones.core.Codec
+import com.ottohsk.tones.core.Contrast
+import com.ottohsk.tones.core.SoundAttempt
+import com.ottohsk.tones.core.SoundCodec
 import com.ottohsk.tones.core.TestRun
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +25,7 @@ class Store(context: Context) {
     private val dir = context.filesDir
     private val attemptsFile = File(dir, "attempts.tsv")
     private val testsFile = File(dir, "tests.tsv")
+    private val soundsFile = File(dir, "sounds.tsv")
     private val prefs = context.getSharedPreferences("tones", Context.MODE_PRIVATE)
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writeLock = Any()
@@ -30,6 +34,17 @@ class Store(context: Context) {
     val attempts: StateFlow<List<Attempt>> = _attempts
     private val _tests = MutableStateFlow(read(testsFile, Codec::parseTest))
     val tests: StateFlow<List<TestRun>> = _tests
+
+    private val _sounds = MutableStateFlow(read(soundsFile, SoundCodec::decode))
+    val sounds: StateFlow<List<SoundAttempt>> = _sounds
+
+    private val _soundLevel = MutableStateFlow(prefs.getInt("soundLevel", 0))
+    val soundLevel: StateFlow<Int> = _soundLevel
+    private val _contrasts = MutableStateFlow(
+        prefs.getString("contrasts", null)?.split(',')?.mapNotNull(Contrast::byId)?.toSet()?.takeIf { it.isNotEmpty() }
+            ?: Contrast.entries.toSet(),
+    )
+    val contrasts: StateFlow<Set<Contrast>> = _contrasts
 
     private val _low = MutableStateFlow(prefs.getFloat("low", Float.NaN).toDouble())
     private val _high = MutableStateFlow(prefs.getFloat("high", Float.NaN).toDouble())
@@ -54,6 +69,18 @@ class Store(context: Context) {
     fun setRate(r: Float) { _rate.value = r; prefs.edit().putFloat("rate", r).apply() }
     fun setVoice(name: String?) { _voice.value = name; prefs.edit().putString("voice", name).apply() }
 
+    fun setSoundLevel(l: Int) { _soundLevel.value = l; prefs.edit().putInt("soundLevel", l).apply() }
+    fun setContrasts(c: Set<Contrast>) {
+        if (c.isEmpty()) return
+        _contrasts.value = c
+        prefs.edit().putString("contrasts", c.joinToString(",") { it.id }).apply()
+    }
+
+    fun addSound(a: SoundAttempt) {
+        _sounds.value = _sounds.value + a
+        append(soundsFile, listOf(SoundCodec.encode(a)))
+    }
+
     fun addAttempt(a: Attempt) = addAttempts(listOf(a))
 
     fun addAttempts(list: List<Attempt>) {
@@ -71,7 +98,8 @@ class Store(context: Context) {
     fun clearProgress() {
         _attempts.value = emptyList()
         _tests.value = emptyList()
-        io.launch { synchronized(writeLock) { attemptsFile.delete(); testsFile.delete() } }
+        _sounds.value = emptyList()
+        io.launch { synchronized(writeLock) { attemptsFile.delete(); testsFile.delete(); soundsFile.delete() } }
     }
 
     private fun append(file: File, lines: List<String>) {

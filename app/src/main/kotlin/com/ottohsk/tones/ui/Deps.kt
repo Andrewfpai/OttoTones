@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import com.ottohsk.tones.audio.OfflineSpeech
 import com.ottohsk.tones.audio.Recorder
 import com.ottohsk.tones.audio.Recording
 import com.ottohsk.tones.audio.Speaker
@@ -23,6 +24,7 @@ class Deps(
     val store: Store,
     val speaker: Speaker,
     val recorder: Recorder,
+    val offline: OfflineSpeech,
     /** Debug builds only: a prepared recording used instead of the microphone, for testing on an emulator. */
     private val fakeInput: (() -> Recording?)? = null,
 ) {
@@ -34,6 +36,13 @@ class Deps(
         val res = withContext(Dispatchers.Default) { analyzeAttempt(rec.samples, rec.sampleRate, word.spoken, cal) }
         return rec to res
     }
+
+    /** Debug builds: the prepared recording, if there is one. */
+    fun fakeRecording(): Recording? = fakeInput?.invoke()
+
+    /** Record one try at a sound-pair item (the mic, or the debug recording). */
+    suspend fun recordFor(syllables: Int): Recording =
+        fakeInput?.invoke() ?: recorder.record(maxMs = 2500 + 700 * syllables)
 }
 
 /** Runs `action` once the microphone may be used, asking first if needed. */

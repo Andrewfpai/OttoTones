@@ -46,10 +46,11 @@ import com.ottohsk.tones.core.weakItemIds
 import com.ottohsk.tones.core.wordById
 
 @Composable
-fun ProgressScreen(deps: Deps, openWeak: () -> Unit) {
+fun ProgressScreen(deps: Deps, openWeak: () -> Unit, openVoice: () -> Unit) {
     val store = deps.store
     val attempts by store.attempts.collectAsState()
     val tests by store.tests.collectAsState()
+    val sounds by store.sounds.collectAsState()
     val today = remember { store.today() }
     val week = daysBefore(today, 6)
     val lastWeek = attempts.filter { it.day >= daysBefore(today, 13) && it.day < week }
@@ -67,7 +68,11 @@ fun ProgressScreen(deps: Deps, openWeak: () -> Unit) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("Progress", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text("Progress", fontWeight = FontWeight.SemiBold, fontSize = 18.sp)
+            Text("", Modifier.weight(1f))
+            androidx.compose.material3.TextButton(onClick = openVoice) { Text("Voice & settings ›") }
+        }
         if (attempts.isEmpty()) {
             Card { Muted("Nothing yet. Practise a few words and your numbers show up here.") }
         }
@@ -104,6 +109,19 @@ fun ProgressScreen(deps: Deps, openWeak: () -> Unit) {
                         Muted("   often sounds like tone $worst (${t.heardAs[worst - 1] * 100 / t.total}%)", size = 12)
                     }
                 }
+            }
+        }
+
+        if (sounds.isNotEmpty()) {
+            Card(title = "Sound pairs") {
+                val acc = com.ottohsk.tones.core.contrastAccuracy(sounds)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.ottohsk.tones.core.Contrast.entries.forEach { c ->
+                        val r = acc.getValue(c)
+                        Stat(c.label, r.percent?.let { "$it%" } ?: "–", Modifier.weight(1f), sub = "${r.total} judged")
+                    }
+                }
+                Muted("Each sound's last 40 judged syllables. Aim for 90% before moving on to harder levels.", size = 12)
             }
         }
 
