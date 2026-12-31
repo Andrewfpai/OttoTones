@@ -1,0 +1,31 @@
+name: Mirror speech model
+
+# One-off: copies the offline Chinese speech model from its official site into a
+# pre-release of this repo, so builds (and machines that can't reach alphacephei.com)
+# can fetch it from GitHub. Pre-releases are invisible to Ottostore.
+
+on:
+  push:
+    branches: [model-mirror]
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the model and attach it to a pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          F=vosk-model-small-cn-0.22.zip
+          curl -fsSL --retry 3 -o "$F" "https://alphacephei.com/vosk/models/$F"
+          unzip -tq "$F"
+          sha256sum "$F" | tee "$F.sha256"
+          gh release view model-vosk-small-cn-0.22 >/dev/null 2>&1 && { echo "Already mirrored."; exit 0; }
+          gh release create model-vosk-small-cn-0.22 "$F" "$F.sha256" --prerelease --target "$GITHUB_SHA" \
+            --title "Speech model: vosk-model-small-cn-0.22" \
+            --notes "Copy of https://alphacephei.com/vosk/models/$F (Apache 2.0, by Alpha Cephei), used by the app's offline sound drill. Not an app release."
